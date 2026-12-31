@@ -34,15 +34,29 @@ class _PetCareAppState extends State<PetCareApp> {
     name: 'Pet Parent',
     email: 'parent@example.com',
   );
-  PetProfile _pet = const PetProfile(
-    type: PetType.dog,
-    name: 'Buddy',
-    age: '2 years',
-    breed: 'Golden Retriever',
-    gender: 'Male',
-    weightKg: 24.5,
-  );
+  final List<PetProfile> _pets = [
+    const PetProfile(
+      type: PetType.dog,
+      name: 'Buddy',
+      age: '2 years',
+      breed: 'Golden Retriever',
+      gender: 'Male',
+      weightKg: 24.5,
+    ),
+    const PetProfile(
+      type: PetType.cat,
+      name: 'Luna',
+      age: '1.5 years',
+      breed: 'British Shorthair',
+      gender: 'Female',
+      weightKg: 4.2,
+    ),
+  ];
+  int _activePetIndex = 0;
   bool _editingExistingPet = false;
+  bool _addingNewPet = false;
+
+  PetProfile get _pet => _pets[_activePetIndex];
 
   void _openWelcome() => setState(() => _flow = _AppFlow.welcome);
   void _openLogin() => setState(() => _flow = _AppFlow.login);
@@ -69,10 +83,16 @@ class _PetCareAppState extends State<PetCareApp> {
   void _onPetSaved(PetProfile pet) {
     _repository.savePetProfile(pet);
     setState(() {
-      _pet = pet;
+      if (_editingExistingPet) {
+        _pets[_activePetIndex] = pet;
+      } else {
+        _pets.add(pet);
+        _activePetIndex = _pets.length - 1;
+      }
       _flow = _AppFlow.dashboard;
-      _selectedIndex = _editingExistingPet ? 3 : 0;
+      _selectedIndex = (_editingExistingPet || _addingNewPet) ? 3 : 0;
       _editingExistingPet = false;
+      _addingNewPet = false;
     });
   }
 
@@ -84,7 +104,26 @@ class _PetCareAppState extends State<PetCareApp> {
   void _openEditPet() {
     setState(() {
       _editingExistingPet = true;
+      _addingNewPet = false;
       _flow = _AppFlow.petRegistration;
+    });
+  }
+
+  void _openAddPet() {
+    setState(() {
+      _editingExistingPet = false;
+      _addingNewPet = true;
+      _flow = _AppFlow.petRegistration;
+    });
+  }
+
+  void _onDeletePet(int index) {
+    if (_pets.length <= 1) return;
+    setState(() {
+      _pets.removeAt(index);
+      if (_activePetIndex >= _pets.length) {
+        _activePetIndex = _pets.length - 1;
+      }
     });
   }
 
@@ -124,8 +163,9 @@ class _PetCareAppState extends State<PetCareApp> {
           initialPet: _editingExistingPet ? _pet : null,
           onPetSaved: _onPetSaved,
           onBack: () => setState(
-            () => _flow =
-                _editingExistingPet ? _AppFlow.dashboard : _AppFlow.register,
+            () => _flow = (_editingExistingPet || _addingNewPet)
+                ? _AppFlow.dashboard
+                : _AppFlow.register,
           ),
         );
       case _AppFlow.dashboard:
@@ -133,6 +173,11 @@ class _PetCareAppState extends State<PetCareApp> {
           selectedIndex: _selectedIndex,
           onSelectIndex: (index) => setState(() => _selectedIndex = index),
           pet: _pet,
+          pets: _pets,
+          activePetIndex: _activePetIndex,
+          onSelectPet: (i) => setState(() => _activePetIndex = i),
+          onAddPet: _openAddPet,
+          onDeletePet: _onDeletePet,
           user: _user,
           onEditPet: _openEditPet,
           onSaveProfile: _onUserUpdated,
@@ -156,6 +201,11 @@ class _DashboardShell extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelectIndex,
     required this.pet,
+    required this.pets,
+    required this.activePetIndex,
+    required this.onSelectPet,
+    required this.onAddPet,
+    required this.onDeletePet,
     required this.user,
     required this.onEditPet,
     required this.onSaveProfile,
@@ -165,6 +215,11 @@ class _DashboardShell extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelectIndex;
   final PetProfile pet;
+  final List<PetProfile> pets;
+  final int activePetIndex;
+  final ValueChanged<int> onSelectPet;
+  final VoidCallback onAddPet;
+  final ValueChanged<int> onDeletePet;
   final UserProfile user;
   final VoidCallback onEditPet;
   final ValueChanged<UserProfile> onSaveProfile;
@@ -172,34 +227,6 @@ class _DashboardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final allPets = <PetProfile>[
-      pet,
-      const PetProfile(
-        type: PetType.cat,
-        name: 'Luna',
-        age: '1.5 years',
-        breed: 'British Shorthair',
-        gender: 'Female',
-        weightKg: 4.2,
-      ),
-      const PetProfile(
-        type: PetType.dog,
-        name: 'Max',
-        age: '4 years',
-        breed: 'Beagle',
-        gender: 'Male',
-        weightKg: 11.8,
-      ),
-      const PetProfile(
-        type: PetType.cat,
-        name: 'Milo',
-        age: '3 years',
-        breed: 'Maine Coon',
-        gender: 'Male',
-        weightKg: 6.4,
-      ),
-    ];
-
     final destinations = <Widget>[
       HomeScreen(
         onNavigate: onSelectIndex,
@@ -207,8 +234,11 @@ class _DashboardShell extends StatelessWidget {
           Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => PetSearchScreen(
-                pets: allPets,
-                onSelectPet: (_) {},
+                pets: pets,
+                onSelectPet: (selected) {
+                  final idx = pets.indexOf(selected);
+                  if (idx != -1) onSelectPet(idx);
+                },
               ),
             ),
           );
@@ -218,6 +248,11 @@ class _DashboardShell extends StatelessWidget {
       HealthScreen(pet: pet),
       PetProfileScreen(
         pet: pet,
+        pets: pets,
+        activePetIndex: activePetIndex,
+        onSelectPet: onSelectPet,
+        onAddPet: onAddPet,
+        onDeletePet: onDeletePet,
         onEditPet: onEditPet,
       ),
       SettingsScreen(

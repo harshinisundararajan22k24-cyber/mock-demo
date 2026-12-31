@@ -7,10 +7,20 @@ class PetProfileScreen extends StatelessWidget {
     super.key,
     required this.pet,
     required this.onEditPet,
+    this.pets = const [],
+    this.activePetIndex = 0,
+    this.onSelectPet,
+    this.onAddPet,
+    this.onDeletePet,
   });
 
   final PetProfile pet;
   final VoidCallback onEditPet;
+  final List<PetProfile> pets;
+  final int activePetIndex;
+  final ValueChanged<int>? onSelectPet;
+  final VoidCallback? onAddPet;
+  final ValueChanged<int>? onDeletePet;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +31,12 @@ class PetProfileScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Pet Profile'),
         actions: [
+          if (onAddPet != null)
+            IconButton(
+              onPressed: onAddPet,
+              icon: const Icon(Icons.add_rounded),
+              tooltip: 'Add New Pet',
+            ),
           IconButton(
             onPressed: onEditPet,
             icon: const Icon(Icons.edit_outlined),
@@ -31,6 +47,39 @@ class PetProfileScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: [
+          if (pets.isNotEmpty) ...[
+            SizedBox(
+              height: 44,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: pets.length + (onAddPet != null ? 1 : 0),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  if (index == pets.length) {
+                    return ActionChip(
+                      avatar: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Add Pet'),
+                      onPressed: onAddPet,
+                    );
+                  }
+                  final item = pets[index];
+                  final selected = index == activePetIndex;
+                  return ChoiceChip(
+                    avatar: Icon(
+                      item.type == PetType.dog
+                          ? Icons.pets_rounded
+                          : Icons.favorite_rounded,
+                      size: 16,
+                    ),
+                    label: Text(item.name),
+                    selected: selected,
+                    onSelected: (_) => onSelectPet?.call(index),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           // Pet Image Hero Card
           Container(
             height: 230,
@@ -213,6 +262,18 @@ class PetProfileScreen extends StatelessWidget {
             icon: const Icon(Icons.edit_rounded),
             label: const Text('Edit Pet Profile'),
           ),
+          if (onDeletePet != null && pets.length > 1) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => onDeletePet!(activePetIndex),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: scheme.error,
+                side: BorderSide(color: scheme.error),
+              ),
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: Text('Remove ${pet.name}'),
+            ),
+          ],
         ],
       ),
     );
