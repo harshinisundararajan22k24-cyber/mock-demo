@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../models/pet_models.dart';
+import 'vet_appointment_screen.dart';
 
 class WeightEntry {
   const WeightEntry({
@@ -559,6 +560,32 @@ class _HealthScreenState extends State<HealthScreen> {
           const SizedBox(height: 16),
 
           // 4. Healthy Food Recommendations
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: scheme.primaryContainer,
+                child: Icon(
+                  Icons.local_hospital_rounded,
+                  color: scheme.primary,
+                ),
+              ),
+              title: const Text(
+                'Veterinary Appointments',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: const Text('Book visits and view appointment history'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => VetAppointmentScreen(pet: widget.pet),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 16),
+
           Text(
             'Healthy Food Recommendations',
             style: theme.textTheme.titleMedium?.copyWith(
