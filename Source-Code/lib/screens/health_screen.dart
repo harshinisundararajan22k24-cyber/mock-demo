@@ -39,6 +39,23 @@ class _HealthScreenState extends State<HealthScreen> {
   final _weightController = TextEditingController();
   late List<WeightEntry> _entries;
   PetType _recSpecies = PetType.dog;
+  final Map<String, int> _waterIntakeMlByPet = {};
+
+  int get _currentWaterMl => _waterIntakeMlByPet[widget.pet.name] ?? 0;
+
+  int get _dailyWaterGoalMl => (widget.pet.weightKg * 55).round().clamp(150, 5000);
+
+  void _addWater(int ml) {
+    setState(() {
+      _waterIntakeMlByPet[widget.pet.name] = _currentWaterMl + ml;
+    });
+  }
+
+  void _resetWater() {
+    setState(() {
+      _waterIntakeMlByPet[widget.pet.name] = 0;
+    });
+  }
 
   final List<_FeedingReminder> _reminders = [
     _FeedingReminder(title: 'Morning Breakfast', time: '8:00 AM', enabled: true),
@@ -226,6 +243,93 @@ class _HealthScreenState extends State<HealthScreen> {
                           minimumSize: const Size(84, 48),
                         ),
                         child: const Text('Add'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // 2b. Daily Water Intake Tracker
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.water_drop_rounded,
+                            color: scheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Water Intake (${widget.pet.name})',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      TextButton(
+                        onPressed: _resetWater,
+                        child: const Text('Reset'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '$_currentWaterMl / $_dailyWaterGoalMl ml',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: scheme.primary,
+                        ),
+                      ),
+                      Text(
+                        '${((_currentWaterMl / _dailyWaterGoalMl) * 100).clamp(0, 100).round()}%',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: LinearProgressIndicator(
+                      value: (_currentWaterMl / _dailyWaterGoalMl).clamp(0, 1),
+                      minHeight: 10,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ActionChip(
+                        avatar: const Icon(Icons.add_rounded, size: 16),
+                        label: const Text('+50 ml'),
+                        onPressed: () => _addWater(50),
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.add_rounded, size: 16),
+                        label: const Text('+100 ml'),
+                        onPressed: () => _addWater(100),
+                      ),
+                      ActionChip(
+                        avatar: const Icon(Icons.add_rounded, size: 16),
+                        label: const Text('+250 ml'),
+                        onPressed: () => _addWater(250),
                       ),
                     ],
                   ),
