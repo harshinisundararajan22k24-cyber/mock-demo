@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/food_models.dart';
 import '../models/pet_models.dart';
+import 'shopping_list_screen.dart';
 
 class CareScreen extends StatefulWidget {
   const CareScreen({super.key, required this.pet});
@@ -112,6 +113,19 @@ class _CareScreenState extends State<CareScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Calorie & Food Planner'),
+        actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const ShoppingListScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.shopping_cart_outlined),
+            tooltip: 'Shopping List',
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
