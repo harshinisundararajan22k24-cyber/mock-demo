@@ -52,7 +52,7 @@ STEP 1 - Audit the template and take a baseline commit
        setup/keylogger/Windows/logs/.gitkeep
   4. Check git: branch, remote origin, staged files, uncommitted changes.
   5. If anything is missing or uncommitted, report it. Then ask: "Commit these files?"
-  Do not change any file in this step. Audit and report only.
+  Do not change any file in this step. Audit and report only..
 
 STEP 2 - Implementation plan (show it before writing any code)
   1. Write IMPLEMENTATION_PLAN.md at the repo root containing:
