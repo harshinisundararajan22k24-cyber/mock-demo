@@ -7,6 +7,7 @@ import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/pet_profile_screen.dart';
 import 'screens/pet_registration_screen.dart';
+import 'screens/pet_search_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/splash_screen.dart';
@@ -171,8 +172,48 @@ class _DashboardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final allPets = <PetProfile>[
+      pet,
+      const PetProfile(
+        type: PetType.cat,
+        name: 'Luna',
+        age: '1.5 years',
+        breed: 'British Shorthair',
+        gender: 'Female',
+        weightKg: 4.2,
+      ),
+      const PetProfile(
+        type: PetType.dog,
+        name: 'Max',
+        age: '4 years',
+        breed: 'Beagle',
+        gender: 'Male',
+        weightKg: 11.8,
+      ),
+      const PetProfile(
+        type: PetType.cat,
+        name: 'Milo',
+        age: '3 years',
+        breed: 'Maine Coon',
+        gender: 'Male',
+        weightKg: 6.4,
+      ),
+    ];
+
     final destinations = <Widget>[
-      HomeScreen(onNavigate: onSelectIndex),
+      HomeScreen(
+        onNavigate: onSelectIndex,
+        onSearchPets: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => PetSearchScreen(
+                pets: allPets,
+                onSelectPet: (_) {},
+              ),
+            ),
+          );
+        },
+      ),
       CareScreen(pet: pet),
       HealthScreen(pet: pet),
       PetProfileScreen(

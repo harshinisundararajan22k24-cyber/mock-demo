@@ -1,9 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onNavigate});
+  const HomeScreen({
+    super.key,
+    required this.onNavigate,
+    required this.onSearchPets,
+  });
 
   final ValueChanged<int> onNavigate;
+  final VoidCallback onSearchPets;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +35,11 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: onSearchPets,
+            icon: const Icon(Icons.search_rounded),
+            tooltip: 'Search Pets',
+          ),
           IconButton(
             onPressed: () {},
             icon: const Icon(Icons.notifications_outlined),
