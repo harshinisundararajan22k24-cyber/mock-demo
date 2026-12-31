@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'models/pet_models.dart';
+import 'screens/care_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/pet_profile_screen.dart';
@@ -146,12 +147,7 @@ class _DashboardShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final destinations = <Widget>[
       HomeScreen(onNavigate: onSelectIndex),
-      const _PlaceholderTab(
-        icon: Icons.menu_book_rounded,
-        title: 'Care Guide',
-        description:
-            'Daily feeding schedules, grooming checklists, and seasonal tips for dogs and cats.',
-      ),
+      CareScreen(pet: pet),
       const _PlaceholderTab(
         icon: Icons.local_hospital_rounded,
         title: 'Vet & Vaccines',
