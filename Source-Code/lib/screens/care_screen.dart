@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/food_models.dart';
 import '../models/pet_models.dart';
 import 'shopping_list_screen.dart';
+import 'weekly_report_screen.dart';
 
 class CareScreen extends StatefulWidget {
   const CareScreen({super.key, required this.pet});
@@ -114,6 +115,21 @@ class _CareScreenState extends State<CareScreen> {
       appBar: AppBar(
         title: const Text('Calorie & Food Planner'),
         actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => WeeklyReportScreen(
+                    pet: widget.pet,
+                    dailyCalories: _dailyCalories,
+                    dailyGrams: _dailyGrams,
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.bar_chart_rounded),
+            tooltip: 'Weekly Meal Report',
+          ),
           IconButton(
             onPressed: () {
               Navigator.of(context).push(
