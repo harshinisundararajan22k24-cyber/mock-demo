@@ -26,6 +26,20 @@ class _FeedingReminder {
   bool enabled;
 }
 
+class _VaccinationRecord {
+  _VaccinationRecord({
+    required this.name,
+    required this.dueDate,
+    required this.completed,
+    required this.reminderEnabled,
+  });
+
+  final String name;
+  final String dueDate;
+  bool completed;
+  bool reminderEnabled;
+}
+
 class HealthScreen extends StatefulWidget {
   const HealthScreen({super.key, required this.pet});
 
@@ -62,6 +76,87 @@ class _HealthScreenState extends State<HealthScreen> {
     _FeedingReminder(title: 'Afternoon Lunch', time: '1:00 PM', enabled: true),
     _FeedingReminder(title: 'Evening Dinner', time: '7:00 PM', enabled: false),
   ];
+
+  final List<_VaccinationRecord> _vaccinations = [
+    _VaccinationRecord(
+      name: 'Rabies Booster',
+      dueDate: 'Jan 18, 2027',
+      completed: false,
+      reminderEnabled: true,
+    ),
+    _VaccinationRecord(
+      name: 'Annual Core Vaccine',
+      dueDate: 'Mar 04, 2027',
+      completed: false,
+      reminderEnabled: true,
+    ),
+    _VaccinationRecord(
+      name: 'Deworming Dose',
+      dueDate: 'Dec 10, 2026',
+      completed: true,
+      reminderEnabled: false,
+    ),
+  ];
+
+  Future<void> _showAddVaccinationDialog() async {
+    final nameController = TextEditingController();
+    final dateController = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Add Vaccination'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(
+                labelText: 'Vaccine Name',
+                hintText: 'e.g. Bordetella',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: dateController,
+              decoration: const InputDecoration(
+                labelText: 'Due Date',
+                hintText: 'e.g. Feb 15, 2027',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final name = nameController.text.trim();
+              final date = dateController.text.trim();
+              if (name.isNotEmpty && date.isNotEmpty) {
+                setState(() {
+                  _vaccinations.insert(
+                    0,
+                    _VaccinationRecord(
+                      name: name,
+                      dueDate: date,
+                      completed: false,
+                      reminderEnabled: true,
+                    ),
+                  );
+                });
+              }
+              Navigator.of(context).pop();
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    nameController.dispose();
+    dateController.dispose();
+  }
 
   @override
   void initState() {
@@ -388,6 +483,75 @@ class _HealthScreenState extends State<HealthScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(r.time),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // 3b. Vaccination Records & Reminders
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Vaccination Reminders',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _showAddVaccinationDialog,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ..._vaccinations.map(
+            (v) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: v.completed
+                        ? const Color(0xFFE8F5E9)
+                        : scheme.primaryContainer,
+                    child: Icon(
+                      v.completed
+                          ? Icons.verified_rounded
+                          : Icons.vaccines_outlined,
+                      color: v.completed
+                          ? const Color(0xFF2E7D32)
+                          : scheme.primary,
+                    ),
+                  ),
+                  title: Text(
+                    v.name,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    v.completed
+                        ? 'Completed • ${v.dueDate}'
+                        : 'Due: ${v.dueDate}',
+                  ),
+                  trailing: Switch(
+                    value: v.reminderEnabled,
+                    onChanged: (val) {
+                      setState(() => v.reminderEnabled = val);
+                      if (val) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Reminder set for ${v.name} (${v.dueDate})',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                  onTap: () {
+                    setState(() => v.completed = !v.completed);
+                  },
                 ),
               ),
             ),
