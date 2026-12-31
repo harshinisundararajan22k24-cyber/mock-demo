@@ -25,7 +25,7 @@ class PetCareApp extends StatefulWidget {
 }
 
 class _PetCareAppState extends State<PetCareApp> {
-  final ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode _themeMode = ThemeMode.system;
   final _repository = PetRepository();
   _AppFlow _flow = _AppFlow.splash;
   int _selectedIndex = 0;
@@ -181,6 +181,8 @@ class _PetCareAppState extends State<PetCareApp> {
           user: _user,
           onEditPet: _openEditPet,
           onSaveProfile: _onUserUpdated,
+          themeMode: _themeMode,
+          onThemeModeChanged: (mode) => setState(() => _themeMode = mode),
           onSignOut: _logout,
         );
     }
@@ -209,6 +211,8 @@ class _DashboardShell extends StatelessWidget {
     required this.user,
     required this.onEditPet,
     required this.onSaveProfile,
+    required this.themeMode,
+    required this.onThemeModeChanged,
     required this.onSignOut,
   });
 
@@ -223,6 +227,8 @@ class _DashboardShell extends StatelessWidget {
   final UserProfile user;
   final VoidCallback onEditPet;
   final ValueChanged<UserProfile> onSaveProfile;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
   final VoidCallback onSignOut;
 
   @override
@@ -258,6 +264,8 @@ class _DashboardShell extends StatelessWidget {
       SettingsScreen(
         user: user,
         onSaveProfile: onSaveProfile,
+        themeMode: themeMode,
+        onThemeModeChanged: onThemeModeChanged,
         onLogout: onSignOut,
       ),
     ];
