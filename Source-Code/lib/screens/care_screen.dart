@@ -16,6 +16,8 @@ class _CareScreenState extends State<CareScreen> {
   late PetType _type;
   late TextEditingController _weightController;
   late TextEditingController _ageController;
+  final TextEditingController _allergyController = TextEditingController();
+  final List<String> _allergies = ['Turkey'];
   ActivityLevel _activity = ActivityLevel.moderate;
   FoodCategory? _selectedCategory;
   late PetFoodItem _selectedFood;
@@ -41,7 +43,27 @@ class _CareScreenState extends State<CareScreen> {
   void dispose() {
     _weightController.dispose();
     _ageController.dispose();
+    _allergyController.dispose();
     super.dispose();
+  }
+
+  void _addAllergy() {
+    final value = _allergyController.text.trim();
+    if (value.isEmpty) return;
+    if (!_allergies.any((a) => a.toLowerCase() == value.toLowerCase())) {
+      setState(() {
+        _allergies.add(value);
+        _allergyController.clear();
+      });
+    }
+    FocusScope.of(context).unfocus();
+  }
+
+  List<String> _matchingAllergens(PetFoodItem food) {
+    final haystack = '${food.name} ${food.description}'.toLowerCase();
+    return _allergies
+        .where((a) => a.trim().isNotEmpty && haystack.contains(a.toLowerCase()))
+        .toList();
   }
 
   double _parseAgeYears(String raw) {
@@ -228,6 +250,83 @@ class _CareScreenState extends State<CareScreen> {
           ),
           const SizedBox(height: 20),
 
+          // 1b. Food Allergy Management
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.health_and_safety_outlined,
+                          color: scheme.error),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Food Allergies (${widget.pet.name})',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (_allergies.isEmpty)
+                    Text(
+                      'No food allergies recorded.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _allergies
+                          .map(
+                            (allergy) => InputChip(
+                              label: Text(allergy),
+                              onDeleted: () =>
+                                  setState(() => _allergies.remove(allergy)),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _allergyController,
+                          decoration: const InputDecoration(
+                            labelText: 'Add allergy ingredient',
+                            hintText: 'e.g. Chicken, Tuna',
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.all(
+                                Radius.circular(12),
+                              ),
+                            ),
+                            isDense: true,
+                          ),
+                          onSubmitted: (_) => _addAllergy(),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: _addAllergy,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(76, 48),
+                        ),
+                        child: const Text('Add'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+
           // 2. Food List & Portion Calculator
           Text(
             'Food List & Portion',
@@ -272,6 +371,8 @@ class _CareScreenState extends State<CareScreen> {
           const SizedBox(height: 12),
           ..._filteredFoods.map((food) {
             final isSelected = food.name == _selectedFood.name;
+            final allergens = _matchingAllergens(food);
+            final hasAllergy = allergens.isNotEmpty;
             final grams = CalorieCalculator.calculateDailyGrams(
               dailyCalories: _dailyCalories,
               kcalPer100g: food.kcalPer100g,
@@ -282,25 +383,45 @@ class _CareScreenState extends State<CareScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
                   side: BorderSide(
-                    color: isSelected ? scheme.primary : scheme.outlineVariant,
-                    width: isSelected ? 2 : 1,
+                    color: hasAllergy
+                        ? scheme.error
+                        : (isSelected ? scheme.primary : scheme.outlineVariant),
+                    width: (isSelected || hasAllergy) ? 2 : 1,
                   ),
                 ),
                 child: ListTile(
-                  onTap: () => setState(() => _selectedFood = food),
+                  onTap: () {
+                    setState(() => _selectedFood = food);
+                    if (hasAllergy) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          backgroundColor: scheme.error,
+                          content: Text(
+                            'Allergy warning: ${food.name} contains ${allergens.join(', ')}!',
+                          ),
+                        ),
+                      );
+                    }
+                  },
                   leading: CircleAvatar(
-                    backgroundColor: isSelected
-                        ? scheme.primaryContainer
-                        : scheme.surfaceContainerHighest,
+                    backgroundColor: hasAllergy
+                        ? const Color(0xFFFFEBEE)
+                        : (isSelected
+                            ? scheme.primaryContainer
+                            : scheme.surfaceContainerHighest),
                     child: Icon(
-                      food.category == FoodCategory.dry
-                          ? Icons.grain_rounded
-                          : food.category == FoodCategory.wet
-                              ? Icons.soup_kitchen_rounded
-                              : Icons.eco_rounded,
-                      color: isSelected
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
+                      hasAllergy
+                          ? Icons.warning_amber_rounded
+                          : (food.category == FoodCategory.dry
+                              ? Icons.grain_rounded
+                              : food.category == FoodCategory.wet
+                                  ? Icons.soup_kitchen_rounded
+                                  : Icons.eco_rounded),
+                      color: hasAllergy
+                          ? scheme.error
+                          : (isSelected
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant),
                     ),
                   ),
                   title: Text(
@@ -308,7 +429,10 @@ class _CareScreenState extends State<CareScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
-                    '${food.categoryLabel} • ${food.kcalPer100g.round()} kcal/100g • ${food.suitableFor}',
+                    hasAllergy
+                        ? '⚠ Contains: ${allergens.join(', ')} • ${food.kcalPer100g.round()} kcal/100g'
+                        : '${food.categoryLabel} • ${food.kcalPer100g.round()} kcal/100g • ${food.suitableFor}',
+                    style: hasAllergy ? TextStyle(color: scheme.error) : null,
                   ),
                   trailing: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
