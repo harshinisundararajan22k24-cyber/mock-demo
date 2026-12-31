@@ -8,8 +8,10 @@ import 'screens/login_screen.dart';
 import 'screens/pet_profile_screen.dart';
 import 'screens/pet_registration_screen.dart';
 import 'screens/register_screen.dart';
+import 'screens/settings_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'services/pet_repository.dart';
 import 'theme/app_theme.dart';
 
 enum _AppFlow { splash, welcome, login, register, petRegistration, dashboard }
@@ -23,10 +25,14 @@ class PetCareApp extends StatefulWidget {
 
 class _PetCareAppState extends State<PetCareApp> {
   final ThemeMode _themeMode = ThemeMode.system;
+  final _repository = PetRepository();
   _AppFlow _flow = _AppFlow.splash;
   int _selectedIndex = 0;
 
-  UserProfile? _user;
+  UserProfile _user = const UserProfile(
+    name: 'Pet Parent',
+    email: 'parent@example.com',
+  );
   PetProfile _pet = const PetProfile(
     type: PetType.dog,
     name: 'Buddy',
@@ -42,6 +48,7 @@ class _PetCareAppState extends State<PetCareApp> {
   void _openRegister() => setState(() => _flow = _AppFlow.register);
 
   void _onLoginSuccess(UserProfile user) {
+    _repository.saveUserProfile(user);
     setState(() {
       _user = user;
       _flow = _AppFlow.dashboard;
@@ -50,6 +57,7 @@ class _PetCareAppState extends State<PetCareApp> {
   }
 
   void _onRegisterSuccess(UserProfile user) {
+    _repository.saveUserProfile(user);
     setState(() {
       _user = user;
       _editingExistingPet = false;
@@ -58,6 +66,7 @@ class _PetCareAppState extends State<PetCareApp> {
   }
 
   void _onPetSaved(PetProfile pet) {
+    _repository.savePetProfile(pet);
     setState(() {
       _pet = pet;
       _flow = _AppFlow.dashboard;
@@ -66,10 +75,23 @@ class _PetCareAppState extends State<PetCareApp> {
     });
   }
 
+  void _onUserUpdated(UserProfile user) {
+    _repository.saveUserProfile(user);
+    setState(() => _user = user);
+  }
+
   void _openEditPet() {
     setState(() {
       _editingExistingPet = true;
       _flow = _AppFlow.petRegistration;
+    });
+  }
+
+  void _logout() {
+    _repository.clearAll();
+    setState(() {
+      _selectedIndex = 0;
+      _flow = _AppFlow.welcome;
     });
   }
 
@@ -112,7 +134,8 @@ class _PetCareAppState extends State<PetCareApp> {
           pet: _pet,
           user: _user,
           onEditPet: _openEditPet,
-          onSignOut: _openWelcome,
+          onSaveProfile: _onUserUpdated,
+          onSignOut: _logout,
         );
     }
 
@@ -134,14 +157,16 @@ class _DashboardShell extends StatelessWidget {
     required this.pet,
     required this.user,
     required this.onEditPet,
+    required this.onSaveProfile,
     required this.onSignOut,
   });
 
   final int selectedIndex;
   final ValueChanged<int> onSelectIndex;
   final PetProfile pet;
-  final UserProfile? user;
+  final UserProfile user;
   final VoidCallback onEditPet;
+  final ValueChanged<UserProfile> onSaveProfile;
   final VoidCallback onSignOut;
 
   @override
@@ -153,6 +178,11 @@ class _DashboardShell extends StatelessWidget {
       PetProfileScreen(
         pet: pet,
         onEditPet: onEditPet,
+      ),
+      SettingsScreen(
+        user: user,
+        onSaveProfile: onSaveProfile,
+        onLogout: onSignOut,
       ),
     ];
 
@@ -182,63 +212,12 @@ class _DashboardShell extends StatelessWidget {
             selectedIcon: Icon(Icons.pets_rounded),
             label: 'Pet',
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  const _PlaceholderTab({
-    required this.icon,
-    required this.title,
-    required this.description,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 42, color: scheme.primary),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                title,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                description,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  height: 1.5,
-                ),
-              ),
-            ],
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings_rounded),
+            label: 'Settings',
           ),
-        ),
+        ],
       ),
     );
   }
